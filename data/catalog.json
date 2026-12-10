@@ -1,0 +1,38 @@
+[
+  {
+    "id": 1,
+    "title": "Czysty kod",
+    "author": "Robert C. Martin",
+    "category": "Programowanie",
+    "year": 2008,
+    "pages": 464,
+    "description": "Praktyczny przewodnik po pisaniu czytelnego, łatwego w utrzymaniu kodu oraz refaktoryzacji."
+  },
+  {
+    "id": 2,
+    "title": "Pragmatyczny programista",
+    "author": "David Thomas, Andrew Hunt",
+    "category": "Inżynieria oprogramowania",
+    "year": 2019,
+    "pages": 352,
+    "description": "Zbiór sprawdzonych zasad rzemiosła programistycznego, automatyzacji i projektowania elastycznych systemów."
+  },
+  {
+    "id": 3,
+    "title": "Projektowanie aplikacji intensywnie przetwarzających dane",
+    "author": "Martin Kleppmann",
+    "category": "Architektura",
+    "year": 2017,
+    "pages": 616,
+    "description": "Dogłębna analiza baz danych, replikacji, partycjonowania i systemów rozproszonych."
+  },
+  {
+    "id": 4,
+    "title": "Wzorce projektowe",
+    "author": "Erich Gamma, Richard Helm, Ralph Johnson, John Vlissides",
+    "category": "Architektura",
+    "year": 1994,
+    "pages": 395,
+    "description": "Klasyczny katalog 23 obiektowych wzorców projektowych rozwiązujących powtarzalne problemy."
+  }
+]

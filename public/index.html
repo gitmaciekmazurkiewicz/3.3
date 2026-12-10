@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Katalog książek</title>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="container header-inner">
+      <div>
+        <h1 class="app-title">Katalog książek</h1>
+        <p class="app-subtitle">Przeglądaj pozycje zapisane w katalogu</p>
+      </div>
+      <nav class="main-nav" aria-label="Nawigacja główna">
+        <button type="button" class="nav-btn is-active" data-view="list">Lista</button>
+      </nav>
+    </div>
+  </header>
+
+  <main id="app" class="container main-content" aria-live="polite">
+    <p class="status-message">Ładowanie katalogu…</p>
+  </main>
+
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

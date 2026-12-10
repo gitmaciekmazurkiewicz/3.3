@@ -1,0 +1,78 @@
+import { createServer as createHttpServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { listItems } from './src/catalogStore.js';
+
+const PUBLIC_DIR = join(import.meta.dirname, 'public');
+
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+};
+
+/**
+ * Send a JSON HTTP response.
+ * @param {import('node:http').ServerResponse} res
+ * @param {number} statusCode
+ * @param {unknown} payload
+ */
+function sendJson(res, statusCode, payload) {
+  res.writeHead(statusCode, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(payload));
+}
+
+/**
+ * Create the catalog HTTP server.
+ * @param {{ dataPath?: string }} [options]
+ */
+export function createServer(options = {}) {
+  const { dataPath } = options;
+
+  return createHttpServer(async (req, res) => {
+    const url = new URL(req.url ?? '/', 'http://localhost');
+
+    try {
+      if (req.method === 'GET' && url.pathname === '/api/items') {
+        const items = await listItems(dataPath);
+        sendJson(res, 200, { items });
+        return;
+      }
+
+      if (req.method === 'GET') {
+        const relativePath = url.pathname === '/' ? 'index.html' : url.pathname.slice(1);
+        const safePath = normalize(relativePath).replace(/^(\.\.(\/|\\|$))+/, '');
+        const filePath = join(PUBLIC_DIR, safePath);
+
+        if (!filePath.startsWith(PUBLIC_DIR)) {
+          sendJson(res, 403, { error: 'Brak dostępu do zasobu.' });
+          return;
+        }
+
+        const content = await readFile(filePath);
+        const contentType = MIME_TYPES[extname(filePath)] ?? 'application/octet-stream';
+        res.writeHead(200, { 'Content-Type': contentType });
+        res.end(content);
+        return;
+      }
+
+      sendJson(res, 404, { error: 'Nie znaleziono zasobu.' });
+    } catch (error) {
+      if (error?.code === 'ENOENT') {
+        sendJson(res, 404, { error: 'Nie znaleziono pliku.' });
+        return;
+      }
+      sendJson(res, 500, { error: 'Wewnętrzny błąd serwera.' });
+    }
+  });
+}
+
+if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) {
+  const port = Number(process.env.PORT ?? 3000);
+  const server = createServer();
+  server.listen(port, () => {
+    console.log(`Katalog działa pod adresem http://localhost:${port}`);
+  });
+}
