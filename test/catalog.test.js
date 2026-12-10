@@ -9,6 +9,7 @@ import {
   getItemById,
   listItems,
 } from '../src/catalogStore.js';
+import { formatCatalogSummary, summarizeCatalog } from '../public/catalogSummary.js';
 import { createServer } from '../server.mjs';
 
 const SOURCE_DATA_PATH = join(import.meta.dirname, '..', 'data', 'catalog.json');
@@ -118,7 +119,7 @@ test('GET / serves Polish catalog HTML page with list and add navigation', async
   });
 });
 
-test('GET /app.js serves frontend screens without innerHTML or outerHTML', async () => {
+test('GET /app.js serves frontend screens and Policz button without innerHTML or outerHTML', async () => {
   await withServer(async (baseUrl) => {
     const res = await fetch(`${baseUrl}/app.js`);
     assert.equal(res.status, 200);
@@ -128,9 +129,25 @@ test('GET /app.js serves frontend screens without innerHTML or outerHTML', async
     assert.match(script, /renderMissingItemView/);
     assert.match(script, /Powrót do listy/);
     assert.match(script, /Zapisz pozycję/);
+    assert.match(script, /Policz/);
+    assert.match(script, /formatCatalogSummary/);
     assert.match(script, /#\/add/);
     assert.doesNotMatch(script, /innerHTML|outerHTML/);
   });
+});
+
+test('summarizeCatalog and formatCatalogSummary compute catalog stats for Policz event', async () => {
+  const items = await listItems();
+  const summary = summarizeCatalog(items);
+  assert.equal(summary.count, 4);
+  assert.equal(summary.totalPages, 1827);
+  assert.equal(summary.averagePages, 457);
+  assert.equal(summary.categoryCount, 3);
+  assert.equal(
+    formatCatalogSummary(items),
+    'Pozycji: 4 • Łącznie stron: 1827 • Średnio stron: 457 • Kategorii: 3',
+  );
+  assert.equal(formatCatalogSummary([]), 'Brak pozycji do policzenia.');
 });
 
 test('addItem validates, assigns sequential id, and persists item to temporary store', async () => {

@@ -1,3 +1,5 @@
+import { formatCatalogSummary } from '/catalogSummary.js';
+
 const appRoot = document.getElementById('app');
 const navButtons = Array.from(document.querySelectorAll('.main-nav .nav-btn'));
 const listNavButton = document.querySelector('.nav-btn[data-view="list"]');
@@ -116,8 +118,21 @@ function renderListView(items) {
 
   const header = createElement('div', 'section-header');
   const title = createElement('h2', 'section-title', `Lista pozycji (${items.length})`);
-  header.append(title);
-  appRoot.append(header);
+  const summaryOutput = createElement('p', 'summary-banner');
+  summaryOutput.dataset.role = 'count-summary';
+  summaryOutput.setAttribute('aria-live', 'polite');
+
+  const countButton = createActionButton(
+    'Policz',
+    'btn btn-secondary',
+    { action: 'count-items' },
+    () => {
+      summaryOutput.textContent = formatCatalogSummary(items);
+    },
+  );
+
+  header.append(title, countButton);
+  appRoot.append(header, summaryOutput);
 
   if (items.length === 0) {
     appRoot.append(createElement('p', 'status-message', 'Brak pozycji w katalogu.'));
