@@ -2,7 +2,7 @@ import { createServer as createHttpServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { listItems } from './src/catalogStore.js';
+import { getItemById, listItems } from './src/catalogStore.js';
 
 const PUBLIC_DIR = join(import.meta.dirname, 'public');
 
@@ -38,6 +38,30 @@ export function createServer(options = {}) {
       if (req.method === 'GET' && url.pathname === '/api/items') {
         const items = await listItems(dataPath);
         sendJson(res, 200, { items });
+        return;
+      }
+
+      const itemMatch = url.pathname.match(/^\/api\/items\/([^/]+)$/);
+      if (req.method === 'GET' && itemMatch) {
+        const rawId = decodeURIComponent(itemMatch[1]);
+        const numericId = Number(rawId);
+        if (!/^\d+$/.test(rawId) || !Number.isSafeInteger(numericId) || numericId <= 0) {
+          sendJson(res, 400, { error: 'Nieprawidłowy identyfikator pozycji.' });
+          return;
+        }
+
+        const item = await getItemById(numericId, dataPath);
+        if (!item) {
+          sendJson(res, 404, { error: 'Nie znaleziono wybranej pozycji.' });
+          return;
+        }
+
+        sendJson(res, 200, { item });
+        return;
+      }
+
+      if (url.pathname.startsWith('/api/')) {
+        sendJson(res, 404, { error: 'Nie znaleziono zasobu.' });
         return;
       }
 

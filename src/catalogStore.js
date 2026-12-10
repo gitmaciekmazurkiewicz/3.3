@@ -16,3 +16,19 @@ export async function listItems(dataPath = DEFAULT_DATA_PATH) {
   }
   return parsed;
 }
+
+/**
+ * Find a single catalog item by its numeric identifier.
+ * @param {number|string} id - Catalog item identifier.
+ * @param {string} [dataPath] - Path to the catalog JSON file.
+ * @returns {Promise<object|null>}
+ */
+export async function getItemById(id, dataPath = DEFAULT_DATA_PATH) {
+  const numericId = Number(id);
+  if (!Number.isInteger(numericId) || numericId <= 0) {
+    return null;
+  }
+
+  const items = await listItems(dataPath);
+  return items.find((item) => Number(item.id) === numericId) ?? null;
+}

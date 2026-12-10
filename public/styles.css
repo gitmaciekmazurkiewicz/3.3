@@ -72,6 +72,12 @@ body {
   cursor: pointer;
 }
 
+.nav-btn:hover,
+.btn:hover {
+  border-color: #c5cde0;
+  background-color: #f9fafc;
+}
+
 .nav-btn.is-active,
 .btn-primary {
   background-color: var(--accent);
@@ -82,6 +88,18 @@ body {
 .nav-btn.is-active:hover,
 .btn-primary:hover {
   background-color: var(--accent-hover);
+  border-color: var(--accent-hover);
+}
+
+.btn-secondary {
+  background-color: var(--accent-soft);
+  border-color: transparent;
+  color: var(--accent);
+}
+
+.btn-secondary:hover {
+  background-color: #dbeafe;
+  border-color: transparent;
 }
 
 .main-content {
@@ -119,6 +137,17 @@ body {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.card.is-interactive {
+  cursor: pointer;
+}
+
+.card.is-interactive:hover {
+  border-color: var(--accent);
+  box-shadow: 0 6px 18px rgba(37, 99, 235, 0.08);
+  transform: translateY(-2px);
 }
 
 .card-title {
@@ -132,6 +161,15 @@ body {
   font-size: 0.9rem;
 }
 
+.card-actions {
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.card-action {
+  width: 100%;
+}
+
 .badge {
   display: inline-block;
   align-self: flex-start;
@@ -143,11 +181,90 @@ body {
   font-weight: 600;
 }
 
+.detail-card,
+.empty-state {
+  background-color: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 24px;
+}
+
+.detail-card {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.detail-title {
+  margin: 0;
+  font-size: 1.5rem;
+  line-height: 1.3;
+}
+
+.detail-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 14px;
+  margin: 0;
+  padding: 16px;
+  border-radius: 10px;
+  background-color: var(--bg);
+}
+
+.detail-meta-item {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.detail-label {
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.detail-value {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.detail-description-block {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.detail-subtitle {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.detail-description {
+  margin: 0;
+  color: var(--text);
+}
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.empty-state-title {
+  margin: 0;
+  font-size: 1.2rem;
+}
+
 .status-message {
   color: var(--muted);
 }
 
 .error-message {
+  margin: 0;
   color: var(--danger);
   font-weight: 500;
 }
