@@ -2,9 +2,15 @@ import { createServer as createHttpServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { extname, join, normalize } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { getItemById, listItems } from './src/catalogStore.js';
+import {
+  addItem,
+  CatalogValidationError,
+  getItemById,
+  listItems,
+} from './src/catalogStore.js';
 
 const PUBLIC_DIR = join(import.meta.dirname, 'public');
+const MAX_BODY_BYTES = 1024 * 1024;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -25,6 +31,35 @@ function sendJson(res, statusCode, payload) {
 }
 
 /**
+ * Read and parse a JSON request body.
+ * @param {import('node:http').IncomingMessage} req
+ * @returns {Promise<unknown>}
+ */
+async function readJsonBody(req) {
+  const chunks = [];
+  let totalBytes = 0;
+
+  for await (const chunk of req) {
+    totalBytes += chunk.length;
+    if (totalBytes > MAX_BODY_BYTES) {
+      throw new CatalogValidationError('Przesłane dane są zbyt duże.');
+    }
+    chunks.push(chunk);
+  }
+
+  const rawBody = Buffer.concat(chunks).toString('utf8').trim();
+  if (!rawBody) {
+    throw new CatalogValidationError('Nieprawidłowy format danych JSON.');
+  }
+
+  try {
+    return JSON.parse(rawBody);
+  } catch {
+    throw new CatalogValidationError('Nieprawidłowy format danych JSON.');
+  }
+}
+
+/**
  * Create the catalog HTTP server.
  * @param {{ dataPath?: string }} [options]
  */
@@ -38,6 +73,13 @@ export function createServer(options = {}) {
       if (req.method === 'GET' && url.pathname === '/api/items') {
         const items = await listItems(dataPath);
         sendJson(res, 200, { items });
+        return;
+      }
+
+      if (req.method === 'POST' && url.pathname === '/api/items') {
+        const body = await readJsonBody(req);
+        const item = await addItem(body, dataPath);
+        sendJson(res, 201, { item });
         return;
       }
 
@@ -84,6 +126,10 @@ export function createServer(options = {}) {
 
       sendJson(res, 404, { error: 'Nie znaleziono zasobu.' });
     } catch (error) {
+      if (error instanceof CatalogValidationError) {
+        sendJson(res, 400, { error: error.message });
+        return;
+      }
       if (error?.code === 'ENOENT') {
         sendJson(res, 404, { error: 'Nie znaleziono pliku.' });
         return;

@@ -1,5 +1,7 @@
 const appRoot = document.getElementById('app');
+const navButtons = Array.from(document.querySelectorAll('.main-nav .nav-btn'));
 const listNavButton = document.querySelector('.nav-btn[data-view="list"]');
+const addNavButton = document.querySelector('.nav-btn[data-view="add"]');
 
 let activeRequestId = 0;
 
@@ -39,22 +41,32 @@ function createActionButton(label, className, dataset, onClick) {
 
 /**
  * Update active state of the top navigation bar.
- * @param {'list'|'detail'|'not-found'} activeView
+ * @param {'list'|'detail'|'add'|'not-found'} activeView
  */
 function updateNavigation(activeView) {
-  if (listNavButton) {
-    listNavButton.classList.toggle('is-active', activeView === 'list');
+  for (const button of navButtons) {
+    const isActive = button.dataset.view === activeView;
+    button.classList.toggle('is-active', isActive);
+    if (isActive) {
+      button.setAttribute('aria-current', 'page');
+    } else {
+      button.removeAttribute('aria-current');
+    }
   }
 }
 
 /**
  * Parse the current URL hash into a view route.
- * @returns {{ view: 'list' } | { view: 'detail', itemId: string } | { view: 'not-found' }}
+ * @returns {{ view: 'list' } | { view: 'add' } | { view: 'detail', itemId: string } | { view: 'not-found' }}
  */
 function parseRoute() {
   const hash = window.location.hash.replace(/^#/, '');
   if (!hash || hash === '/' || hash === '/items') {
     return { view: 'list' };
+  }
+
+  if (hash === '/add' || hash === '/items/new') {
+    return { view: 'add' };
   }
 
   const detailMatch = hash.match(/^\/items\/([^/]+)$/);
@@ -68,6 +80,14 @@ function parseRoute() {
 function navigateToList() {
   if (window.location.hash !== '#/' && window.location.hash !== '') {
     window.location.hash = '#/';
+    return;
+  }
+  void renderCurrentRoute();
+}
+
+function navigateToAdd() {
+  if (window.location.hash !== '#/add') {
+    window.location.hash = '#/add';
     return;
   }
   void renderCurrentRoute();
@@ -297,12 +317,225 @@ async function loadDetailView(itemId, requestId) {
   }
 }
 
+/**
+ * Create a labeled form field element.
+ * @param {{
+ *   name: string,
+ *   label: string,
+ *   type?: string,
+ *   multiline?: boolean,
+ *   fullWidth?: boolean,
+ *   placeholder?: string,
+ *   min?: string,
+ *   max?: string,
+ *   step?: string,
+ * }} config
+ */
+function createFormField(config) {
+  const wrapper = createElement(
+    'div',
+    config.fullWidth ? 'form-field form-field-full' : 'form-field',
+  );
+  const inputId = `field-${config.name}`;
+  const label = createElement('label', 'form-label', config.label);
+  label.htmlFor = inputId;
+
+  const control = config.multiline
+    ? createElement('textarea', 'form-textarea')
+    : createElement('input', 'form-input');
+
+  control.id = inputId;
+  control.name = config.name;
+  control.required = true;
+
+  if (!config.multiline) {
+    control.type = config.type ?? 'text';
+    if (config.min !== undefined) {
+      control.min = config.min;
+    }
+    if (config.max !== undefined) {
+      control.max = config.max;
+    }
+    if (config.step !== undefined) {
+      control.step = config.step;
+    }
+  } else {
+    control.rows = 4;
+  }
+
+  if (config.placeholder) {
+    control.placeholder = config.placeholder;
+  }
+
+  wrapper.append(label, control);
+  return { wrapper, control };
+}
+
+/**
+ * Validate form input values on the client before submitting.
+ * @param {Record<string, string>} values
+ * @returns {{ error?: string, payload?: object }}
+ */
+function buildValidatedPayload(values) {
+  const title = values.title.trim();
+  const author = values.author.trim();
+  const category = values.category.trim();
+  const description = values.description.trim();
+  const year = Number(values.year.trim());
+  const pages = Number(values.pages.trim());
+
+  if (!title) {
+    return { error: 'Tytuł jest wymagany.' };
+  }
+  if (!author) {
+    return { error: 'Autor jest wymagany.' };
+  }
+  if (!category) {
+    return { error: 'Kategoria jest wymagana.' };
+  }
+  if (!values.year.trim() || !Number.isInteger(year) || year < 1 || year > 9999) {
+    return { error: 'Rok wydania musi być liczbą całkowitą z zakresu 1–9999.' };
+  }
+  if (!values.pages.trim() || !Number.isInteger(pages) || pages < 1 || pages > 100000) {
+    return { error: 'Liczba stron musi być dodatnią liczbą całkowitą.' };
+  }
+  if (!description) {
+    return { error: 'Opis jest wymagany.' };
+  }
+
+  return {
+    payload: {
+      title,
+      author,
+      category,
+      year,
+      pages,
+      description,
+    },
+  };
+}
+
+/**
+ * Render Screen 3: the form to add a new catalog item.
+ */
+function renderAddView() {
+  updateNavigation('add');
+  appRoot.replaceChildren();
+
+  const header = createElement('div', 'section-header');
+  const title = createElement('h2', 'section-title', 'Dodaj nową pozycję');
+  const backButton = createActionButton(
+    'Powrót do listy',
+    'btn',
+    { action: 'back-to-list' },
+    navigateToList,
+  );
+  header.append(title, backButton);
+
+  const form = createElement('form', 'form-card');
+  form.dataset.view = 'add';
+  form.noValidate = true;
+
+  const grid = createElement('div', 'form-grid');
+  const fieldConfigs = [
+    { name: 'title', label: 'Tytuł', placeholder: 'Np. Refaktoryzacja', fullWidth: true },
+    { name: 'author', label: 'Autor', placeholder: 'Np. Martin Fowler' },
+    { name: 'category', label: 'Kategoria', placeholder: 'Np. Inżynieria oprogramowania' },
+    { name: 'year', label: 'Rok wydania', type: 'number', min: '1', max: '9999', step: '1', placeholder: 'Np. 2018' },
+    { name: 'pages', label: 'Liczba stron', type: 'number', min: '1', max: '100000', step: '1', placeholder: 'Np. 448' },
+    { name: 'description', label: 'Opis', multiline: true, fullWidth: true, placeholder: 'Krótki opis pozycji w katalogu…' },
+  ];
+
+  const controls = {};
+  for (const config of fieldConfigs) {
+    const { wrapper, control } = createFormField(config);
+    controls[config.name] = control;
+    grid.append(wrapper);
+  }
+
+  const errorMessage = createElement('p', 'error-message form-error');
+  errorMessage.setAttribute('role', 'alert');
+
+  const actions = createElement('div', 'form-actions');
+  const submitButton = createElement('button', 'btn btn-primary', 'Zapisz pozycję');
+  submitButton.type = 'submit';
+  submitButton.dataset.action = 'submit-item';
+
+  const cancelButton = createActionButton(
+    'Anuluj',
+    'btn',
+    { action: 'cancel-add' },
+    navigateToList,
+  );
+  actions.append(submitButton, cancelButton);
+
+  form.append(grid, errorMessage, actions);
+
+  form.addEventListener('submit', async (event) => {
+    event.preventDefault();
+    errorMessage.textContent = '';
+
+    const rawValues = {
+      title: controls.title.value,
+      author: controls.author.value,
+      category: controls.category.value,
+      year: controls.year.value,
+      pages: controls.pages.value,
+      description: controls.description.value,
+    };
+
+    const validation = buildValidatedPayload(rawValues);
+    if (validation.error) {
+      errorMessage.textContent = validation.error;
+      return;
+    }
+
+    const submitRequestId = activeRequestId;
+    submitButton.disabled = true;
+    submitButton.textContent = 'Zapisywanie…';
+
+    try {
+      const response = await fetch('/api/items', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(validation.payload),
+      });
+      const payload = await response.json().catch(() => null);
+
+      if (submitRequestId !== activeRequestId) {
+        return;
+      }
+
+      if (!response.ok || !payload?.item?.id) {
+        throw new Error(payload?.error || 'Nie udało się zapisać pozycji.');
+      }
+
+      navigateToDetail(payload.item.id);
+    } catch (error) {
+      if (submitRequestId !== activeRequestId) {
+        return;
+      }
+      errorMessage.textContent = error.message || 'Wystąpił błąd podczas zapisywania pozycji.';
+      submitButton.disabled = false;
+      submitButton.textContent = 'Zapisz pozycję';
+    }
+  });
+
+  appRoot.append(header, form);
+  controls.title.focus();
+}
+
 async function renderCurrentRoute() {
   const requestId = ++activeRequestId;
   const route = parseRoute();
 
   if (route.view === 'list') {
     await loadListView(requestId);
+    return;
+  }
+
+  if (route.view === 'add') {
+    renderAddView();
     return;
   }
 
@@ -317,6 +550,9 @@ async function renderCurrentRoute() {
 function init() {
   if (listNavButton) {
     listNavButton.addEventListener('click', navigateToList);
+  }
+  if (addNavButton) {
+    addNavButton.addEventListener('click', navigateToAdd);
   }
 
   window.addEventListener('hashchange', () => {
